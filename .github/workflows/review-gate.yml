@@ -112,7 +112,7 @@ jobs:
                     | jq --argjson w "$window" --arg host "$(host_of 347564)" "$OF_THIS_PR"'
                         [.check_runs[] | select(.output.title=="Finished" and .conclusion=="success"
                           and of_this_pr($w; $host))] | length') || n=0
-              [ "$n" != 0 ] && return 0
+              [ "${n:-0}" != 0 ] && return 0   # an empty answer is no review
             done
             return 1
           }

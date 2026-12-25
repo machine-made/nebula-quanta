@@ -1,10 +1,11 @@
 [tasks.check]
-description = "Run the commands of the CI workflow: fmt, then clippy, release build and tests with and without the unrolled feature, then the benchmark smoke test"
+description = "Run the commands of the CI workflow: fmt, then clippy, release build, tests and the benchmark smoke test, once without and once with the unrolled feature"
 run = [
   "cargo fmt --check",
   "cargo clippy --all-targets -- -D warnings",
   "cargo build --release",
   "cargo test",
+  "bash scripts/smoke_bench_sweep.sh",
   "cargo clippy --all-targets --features unrolled -- -D warnings",
   "cargo build --release --features unrolled",
   "cargo test --features unrolled",
