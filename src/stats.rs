@@ -83,14 +83,14 @@ mod tests {
 
     fn stats() -> RunStats {
         RunStats {
-            build_ms: 2.0,
+            build_ms: 1.0,
             force_ms: 4.0,
-            integrate_ms: 2.0,
+            integrate_ms: 3.0,
             peak_node_count: 4,
             node_capacity: 8,
             particle_count: 4,
             particle_bytes: 64,
-            node_pool_bytes: 0,
+            node_pool_bytes: 32,
             traversal_stack_bytes: 0,
             tree_build_transient_bytes: 0,
         }
@@ -120,8 +120,8 @@ mod tests {
 
     #[test]
     fn bytes_per_particle_value() {
-        // workspace 64 / 4 particles = 16.0
-        assert_eq!(stats().bytes_per_particle(), 16.0);
+        // workspace (64 + 32) / 4 particles = 24.0
+        assert_eq!(stats().bytes_per_particle(), 24.0);
     }
 
     #[test]
