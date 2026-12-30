@@ -76,3 +76,106 @@ impl RunStats {
         self.force_ms * 1_000_000.0 / denom
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::RunStats;
+
+    fn stats() -> RunStats {
+        RunStats {
+            build_ms: 1.0,
+            force_ms: 4.0,
+            integrate_ms: 3.0,
+            peak_node_count: 4,
+            node_capacity: 8,
+            particle_count: 4,
+            particle_bytes: 64,
+            node_pool_bytes: 32,
+            traversal_stack_bytes: 0,
+            tree_build_transient_bytes: 0,
+        }
+    }
+
+    #[test]
+    fn node_utilization_value() {
+        assert_eq!(stats().node_utilization(), 0.5);
+    }
+
+    #[test]
+    fn node_utilization_zero_capacity() {
+        let mut s = stats();
+        s.node_capacity = 0;
+        assert_eq!(s.node_utilization(), 0.0);
+    }
+
+    #[test]
+    fn workspace_bytes_value() {
+        let mut s = stats();
+        s.particle_bytes = 16;
+        s.node_pool_bytes = 32;
+        s.traversal_stack_bytes = 64;
+        s.tree_build_transient_bytes = 128;
+        assert_eq!(s.workspace_bytes(), 240);
+    }
+
+    #[test]
+    fn bytes_per_particle_value() {
+        let mut s = stats();
+        s.particle_bytes = 4;
+        s.node_pool_bytes = 8;
+        s.traversal_stack_bytes = 16;
+        s.tree_build_transient_bytes = 32;
+        // workspace (4 + 8 + 16 + 32) / 4 particles = 15.0
+        assert_eq!(s.bytes_per_particle(), 15.0);
+    }
+
+    #[test]
+    fn bytes_per_particle_zero_particles() {
+        let mut s = stats();
+        s.particle_count = 0;
+        assert_eq!(s.bytes_per_particle(), 0.0);
+    }
+
+    #[test]
+    fn avg_step_ms_value() {
+        // total 8.0 / 2 steps = 4.0
+        assert_eq!(stats().avg_step_ms(2), 4.0);
+    }
+
+    #[test]
+    fn avg_step_ms_zero_steps() {
+        assert_eq!(stats().avg_step_ms(0), 0.0);
+    }
+
+    #[test]
+    fn steps_per_sec_value() {
+        // 1000 * 2 / 8.0 = 250.0
+        assert_eq!(stats().steps_per_sec(2), 250.0);
+    }
+
+    #[test]
+    fn steps_per_sec_zero_steps() {
+        assert_eq!(stats().steps_per_sec(0), 0.0);
+    }
+
+    #[test]
+    fn steps_per_sec_zero_time() {
+        let mut s = stats();
+        s.build_ms = 0.0;
+        s.force_ms = 0.0;
+        s.integrate_ms = 0.0;
+        assert_eq!(s.steps_per_sec(2), 0.0);
+    }
+
+    #[test]
+    fn force_ns_per_particle_step_value() {
+        // 4.0 ms * 1_000_000 / (2 * 4) = 500000.0
+        assert_eq!(stats().force_ns_per_particle_step(2, 4), 500000.0);
+    }
+
+    #[test]
+    fn force_ns_per_particle_step_zero_denom() {
+        assert_eq!(stats().force_ns_per_particle_step(0, 4), 0.0);
+        assert_eq!(stats().force_ns_per_particle_step(2, 0), 0.0);
+    }
+}
