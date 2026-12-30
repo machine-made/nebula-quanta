@@ -86,3 +86,70 @@ impl QuadTree {
             .is_some_and(|next| next <= self.capacity)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn with_bounds_keeps_bounds_and_initial_state() {
+        let node = Node::with_bounds(-1.0, 3.0, -2.0, 4.0);
+        assert_eq!(node.x_min, -1.0);
+        assert_eq!(node.x_max, 3.0);
+        assert_eq!(node.y_min, -2.0);
+        assert_eq!(node.y_max, 4.0);
+        assert_eq!(node.mass, 0.0);
+        assert_eq!(node.body_idx, -1);
+        assert!(node.is_leaf());
+    }
+
+    #[test]
+    fn node_with_child_is_not_leaf() {
+        let mut node = Node::empty();
+        assert!(node.is_leaf());
+        node.children[2] = 0;
+        assert!(!node.is_leaf());
+    }
+
+    #[test]
+    fn size_is_x_extent() {
+        let node = Node::with_bounds(-1.0, 3.0, -2.0, 4.0);
+        assert_eq!(node.size(), 4.0);
+    }
+
+    #[test]
+    fn reset_leaves_single_node_with_new_bounds() {
+        let mut tree = QuadTree::with_capacity(8);
+        tree.nodes.push(Node::empty());
+        tree.nodes.push(Node::empty());
+        assert_eq!(tree.nodes.len(), 3);
+
+        tree.reset(-5.0, 5.0, -3.0, 3.0);
+        assert_eq!(tree.nodes.len(), 1);
+        assert_eq!(tree.root_bounds(), Some((-5.0, 5.0, -3.0, 3.0)));
+    }
+
+    #[test]
+    fn root_bounds_is_none_when_empty() {
+        let mut tree = QuadTree::with_capacity(8);
+        tree.nodes.clear();
+        assert_eq!(tree.root_bounds(), None);
+    }
+
+    #[test]
+    fn can_grow_at_capacity_limit() {
+        let tree = QuadTree::with_capacity(4);
+        // capacity includes the root node already in the tree
+        assert!(tree.can_grow(3));
+        assert!(!tree.can_grow(4));
+    }
+
+    #[test]
+    fn can_grow_is_false_for_usize_max() {
+        let tree = QuadTree {
+            nodes: vec![Node::empty()],
+            capacity: usize::MAX,
+        };
+        assert!(!tree.can_grow(usize::MAX));
+    }
+}
