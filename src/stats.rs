@@ -120,8 +120,13 @@ mod tests {
 
     #[test]
     fn bytes_per_particle_value() {
-        // workspace (64 + 32) / 4 particles = 24.0
-        assert_eq!(stats().bytes_per_particle(), 24.0);
+        let mut s = stats();
+        s.particle_bytes = 4;
+        s.node_pool_bytes = 8;
+        s.traversal_stack_bytes = 16;
+        s.tree_build_transient_bytes = 32;
+        // workspace (4 + 8 + 16 + 32) / 4 particles = 15.0
+        assert_eq!(s.bytes_per_particle(), 15.0);
     }
 
     #[test]
