@@ -1,0 +1,5 @@
+[fmt]
+ignorePatterns = ["*.md", "*.yml", "*.yaml", "*.json", "*.toml", "*.css", ".claude/"]
+
+[lint]
+ignorePatterns = [".claude/"]

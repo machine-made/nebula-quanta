@@ -1,6 +1,13 @@
+[tools]
+bun = "latest"
+
 [tasks.check]
 description = "Run the commands of the CI workflow: fmt, then clippy, release build, tests and the benchmark smoke test, once without and once with the unrolled feature"
 run = [
+  "bun install --frozen-lockfile",
+  "bun fmt --no-script --check",
+  "bun lint --no-script --type-aware",
+  "bun check --no-script",
   "cargo fmt --check",
   "cargo clippy --all-targets -- -D warnings",
   "cargo build --release",

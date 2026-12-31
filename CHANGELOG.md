@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-31
+
 ### Added
 - Quantity-colored particle recordings: `--color-by` now supports `speed`,
   `accel`, `density`, and `mass`, with selectable colormaps and explicit or
@@ -27,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README opens with a didactic explainer: what an N-body simulation is, the cold-collapse physics behind the hero clip (with its full parameter table), and how the Barnes-Hut quadtree plus a zero-allocation hot loop make it fast.
 
 ### Changed
+- The launcher requires Bun 1.5.0 or later. The root check runs `bun fmt`,
+  `bun lint`, and `bun check` on `run.ts`.
 - Retrograde acceleration gallery clip re-rendered as a longer 1280x720,
   301-frame pass so the bridge, tidal debris, and remnant clumps have time to
   develop.
@@ -39,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - README hero video re-rendered with the corrected Barnes-Hut physics; the GIF now loops seamlessly.
 
 ### Fixed
+- `run.ts` now checks indexed arguments and render metadata before use, so
+  the type check can prove that those values exist.
 - `--threads > 1` no longer slows Barnes-Hut force evaluation at small N: runs below 50,000 particles use the single-thread path (per-call thread spawn overhead dominated there), while larger runs keep the scoped-thread path; the threaded chunking is now safe Rust (`split_at_mut` instead of raw pointers).
 - CI now actually builds, lints, and tests the code with a deterministic smoke run (the previous workflow only checked doc filenames and was red on every push).
 - The `rk2` integrator is now true explicit midpoint (the previous hybrid scheme measured first-order convergence); measured order is 2.0 against the Kepler oracle.

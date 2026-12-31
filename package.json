@@ -1,6 +1,10 @@
 {
+  "packageManager": "bun@latest",
+  "engines": {
+    "bun": ">=1.5.0"
+  },
   "name": "nebula-quanta",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "CLI launcher for Nebula Quanta (Nebula-Hut N-body simulation engine).",
@@ -21,5 +25,8 @@
     "render:hd60": "bash scripts/render_presets.sh --preset hd60",
     "render:hq30": "bash scripts/render_presets.sh --preset hq30",
     "render:hq60": "bash scripts/render_presets.sh --preset hq60"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
   }
 }
