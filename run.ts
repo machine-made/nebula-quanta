@@ -140,11 +140,12 @@ const extractRenderMetadata = (stdout: string): RenderMeta | null => {
   }
 
   const match = recordLine.match(/render_cmd="(.+?)"\s*$/);
-  if (!match) {
+  const command = match?.[1];
+  if (!command) {
     return null;
   }
 
-  const tokens = match[1].split(/\s+/);
+  const tokens = command.split(/\s+/);
   if (tokens.length < 8) {
     return null;
   }
@@ -162,12 +163,13 @@ const extractRenderMetadata = (stdout: string): RenderMeta | null => {
 
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
-    if (token === "-framerate" && tokens[i + 1]) {
-      fps = tokens[i + 1];
-    } else if (token === "-i" && tokens[i + 1]) {
-      input = tokens[i + 1];
-    } else if (token === "-s" && tokens[i + 1]) {
-      resolution = tokens[i + 1];
+    const next = tokens[i + 1];
+    if (token === "-framerate" && next) {
+      fps = next;
+    } else if (token === "-i" && next) {
+      input = next;
+    } else if (token === "-s" && next) {
+      resolution = next;
     }
   }
 
@@ -240,6 +242,9 @@ const dedupeLastWins = (args: string[]): string[] => {
 
   for (let i = args.length - 1; i >= 0; i -= 1) {
     const token = args[i];
+    if (token === undefined) {
+      continue;
+    }
     if (!token.startsWith("--")) {
       reversed.push(token);
       continue;
@@ -271,6 +276,9 @@ const dedupeLastWins = (args: string[]): string[] => {
 
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
+  if (arg === undefined) {
+    continue;
+  }
   if (arg === "--release") {
     useRelease = true;
     continue;
@@ -384,7 +392,7 @@ if (typeof result.stderr === "string" && result.stderr.length > 0) {
 
 if (doSave) {
   const renderMeta = result.stdout
-    ? extractRenderMetadata(result.stdout as string)
+    ? extractRenderMetadata(result.stdout)
     : null;
   if (!renderMeta) {
     console.error("recording output metadata missing; cannot auto-render mp4");
