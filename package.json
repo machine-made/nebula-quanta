@@ -4,7 +4,7 @@
     "bun": ">=1.5.0"
   },
   "name": "nebula-quanta",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "description": "CLI launcher for Nebula Quanta (Nebula-Hut N-body simulation engine).",
