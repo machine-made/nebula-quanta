@@ -1,26 +1,53 @@
 #!/usr/bin/env bun
 
-import { argv } from 'node:process';
-import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { argv } from "node:process";
+import { spawnSync } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
-type Preset = 'fast' | 'balanced' | 'accurate';
+type Preset = "fast" | "balanced" | "accurate";
 
 type PresetMap = Record<Preset, string[]>;
 
 type MetricLine = Record<string, string>;
 
 const PRESETS: PresetMap = {
-  fast: ['--integrator', 'leapfrog', '--theta', '0.9', '--dt', '0.0016', '--threads', '1'],
-  balanced: ['--integrator', 'leapfrog', '--theta', '0.6', '--dt', '0.0010', '--threads', '2'],
-  accurate: ['--integrator', 'rk2', '--theta', '0.35', '--dt', '0.0007', '--threads', '4'],
+  fast: [
+    "--integrator",
+    "leapfrog",
+    "--theta",
+    "0.9",
+    "--dt",
+    "0.0016",
+    "--threads",
+    "1",
+  ],
+  balanced: [
+    "--integrator",
+    "leapfrog",
+    "--theta",
+    "0.6",
+    "--dt",
+    "0.0010",
+    "--threads",
+    "2",
+  ],
+  accurate: [
+    "--integrator",
+    "rk2",
+    "--theta",
+    "0.35",
+    "--dt",
+    "0.0007",
+    "--threads",
+    "4",
+  ],
 };
 
 const parseMetricLine = (line: string): MetricLine => {
   const fields: MetricLine = {};
-  for (const token of line.split(' ')) {
-    const eq = token.indexOf('=');
+  for (const token of line.split(" ")) {
+    const eq = token.indexOf("=");
     if (eq === -1) {
       continue;
     }
@@ -35,7 +62,7 @@ const parseMetricLine = (line: string): MetricLine => {
 
 const pct = (value: number, total: number): string => {
   if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) {
-    return 'na';
+    return "na";
   }
   return `${((value / total) * 100).toFixed(1)}%`;
 };
@@ -43,15 +70,15 @@ const pct = (value: number, total: number): string => {
 const formatPerfSummary = (summaryLine: string): string => {
   const fields = parseMetricLine(summaryLine);
 
-  const get = (key: string): string => fields[key] ?? 'na';
-  const totalMs = Number(get('total_ms'));
-  const buildMs = Number(get('build_ms'));
-  const forceMs = Number(get('force_ms'));
-  const integrateMs = Number(get('integrate_ms'));
+  const get = (key: string): string => fields[key] ?? "na";
+  const totalMs = Number(get("total_ms"));
+  const buildMs = Number(get("build_ms"));
+  const forceMs = Number(get("force_ms"));
+  const integrateMs = Number(get("integrate_ms"));
 
-  const perfLine = `[perf] ${get('mode')} n=${get('n')} steps=${get('steps')} threads=${get('threads')} theta=${get('theta')} dt=${get('dt')} total_ms=${get('total_ms')} avg_step_ms=${get('avg_step_ms')} steps_per_sec=${get('steps_per_sec')} ns_per_particle_force=${get('ns_per_particle_force')}`;
+  const perfLine = `[perf] ${get("mode")} n=${get("n")} steps=${get("steps")} threads=${get("threads")} theta=${get("theta")} dt=${get("dt")} total_ms=${get("total_ms")} avg_step_ms=${get("avg_step_ms")} steps_per_sec=${get("steps_per_sec")} ns_per_particle_force=${get("ns_per_particle_force")}`;
 
-  const shareLine = `[perf] build=${get('build_ms')}ms (${pct(buildMs, totalMs)}) force=${get('force_ms')}ms (${pct(forceMs, totalMs)}) integrate=${get('integrate_ms')}ms (${pct(integrateMs, totalMs)}) workspace_bytes=${get('workspace_bytes')} peak_nodes=${get('peak_nodes')} node_utilization=${get('node_utilization')}`;
+  const shareLine = `[perf] build=${get("build_ms")}ms (${pct(buildMs, totalMs)}) force=${get("force_ms")}ms (${pct(forceMs, totalMs)}) integrate=${get("integrate_ms")}ms (${pct(integrateMs, totalMs)}) workspace_bytes=${get("workspace_bytes")} peak_nodes=${get("peak_nodes")} node_utilization=${get("node_utilization")}`;
 
   return `${perfLine}\n${shareLine}`;
 };
@@ -62,11 +89,11 @@ let doSaveGif = false;
 const presetArgs: string[] = [];
 const simArgs: string[] = [];
 
-const parsePreset = (value: string): Preset | '' => {
-  if (value === 'fast' || value === 'balanced' || value === 'accurate') {
+const parsePreset = (value: string): Preset | "" => {
+  if (value === "fast" || value === "balanced" || value === "accurate") {
     return value;
   }
-  return '';
+  return "";
 };
 
 type RenderMeta = {
@@ -78,7 +105,7 @@ type RenderMeta = {
 };
 
 const gifOutputPath = (outputPath: string): string => {
-  if (outputPath.toLowerCase().endsWith('.mp4')) {
+  if (outputPath.toLowerCase().endsWith(".mp4")) {
     return `${outputPath.slice(0, -4)}.gif`;
   }
   return `${outputPath}.gif`;
@@ -95,19 +122,19 @@ const parseFps = (value: string): number => {
 const parseBoolFlag = (value: string): boolean => {
   const normalized = value.trim().toLowerCase();
   return (
-    normalized === '' ||
-    normalized === '1' ||
-    normalized === 'true' ||
-    normalized === 'yes' ||
-    normalized === 'on' ||
-    normalized === 'y'
+    normalized === "" ||
+    normalized === "1" ||
+    normalized === "true" ||
+    normalized === "yes" ||
+    normalized === "on" ||
+    normalized === "y"
   );
 };
 
 const extractRenderMetadata = (stdout: string): RenderMeta | null => {
   const recordLine = stdout
-    .split('\n')
-    .find((line) => line.startsWith('record_frames='));
+    .split("\n")
+    .find((line) => line.startsWith("record_frames="));
   if (!recordLine) {
     return null;
   }
@@ -128,18 +155,18 @@ const extractRenderMetadata = (stdout: string): RenderMeta | null => {
   }
 
   const framesMatch = recordLine.match(/record_frames=([0-9]+)/);
-  const frames = framesMatch?.[1] ?? 'na';
-  let fps = '60';
-  let input = '';
-  let resolution = '';
+  const frames = framesMatch?.[1] ?? "na";
+  let fps = "60";
+  let input = "";
+  let resolution = "";
 
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i];
-    if (token === '-framerate' && tokens[i + 1]) {
+    if (token === "-framerate" && tokens[i + 1]) {
       fps = tokens[i + 1];
-    } else if (token === '-i' && tokens[i + 1]) {
+    } else if (token === "-i" && tokens[i + 1]) {
       input = tokens[i + 1];
-    } else if (token === '-s' && tokens[i + 1]) {
+    } else if (token === "-s" && tokens[i + 1]) {
       resolution = tokens[i + 1];
     }
   }
@@ -158,54 +185,54 @@ const extractRenderMetadata = (stdout: string): RenderMeta | null => {
 };
 
 const VALUE_OPTIONS = new Set([
-  '--mode',
-  '--n',
-  '--steps',
-  '--dt',
-  '--theta',
-  '--theta-policy',
-  '--theta-density-scale',
-  '--softening-policy',
-  '--softening-density-scale',
-  '--epsilon',
-  '--g',
-  '--integrator',
-  '--init',
-  '--init-radius',
-  '--init-spread',
-  '--init-v-amp',
-  '--init-lambda',
-  '--init-center-x',
-  '--init-center-y',
-  '--mass-profile',
-  '--mass-mean',
-  '--mass-stddev',
-  '--mass-min',
-  '--mass-max',
-  '--mass-alpha',
-  '--seed',
-  '--energy-drift',
-  '--energy-sample-ratio',
-  '--dim',
-  '--threads',
-  '--preset',
-  '--max-memory-mib',
-  '--frames-dir',
-  '--width',
-  '--height',
-  '--fps',
-  '--every-steps',
-  '--progress-every',
-  '--color-by',
-  '--colormap',
-  '--color-scale',
-  '--color-min',
-  '--color-max',
-  '--color-auto',
-  '--color-headroom',
+  "--mode",
+  "--n",
+  "--steps",
+  "--dt",
+  "--theta",
+  "--theta-policy",
+  "--theta-density-scale",
+  "--softening-policy",
+  "--softening-density-scale",
+  "--epsilon",
+  "--g",
+  "--integrator",
+  "--init",
+  "--init-radius",
+  "--init-spread",
+  "--init-v-amp",
+  "--init-lambda",
+  "--init-center-x",
+  "--init-center-y",
+  "--mass-profile",
+  "--mass-mean",
+  "--mass-stddev",
+  "--mass-min",
+  "--mass-max",
+  "--mass-alpha",
+  "--seed",
+  "--energy-drift",
+  "--energy-sample-ratio",
+  "--dim",
+  "--threads",
+  "--preset",
+  "--max-memory-mib",
+  "--frames-dir",
+  "--width",
+  "--height",
+  "--fps",
+  "--every-steps",
+  "--progress-every",
+  "--color-by",
+  "--colormap",
+  "--color-scale",
+  "--color-min",
+  "--color-max",
+  "--color-auto",
+  "--color-headroom",
 ]);
 
-const BOOL_OPTIONS = new Set(['--validate', '--record', '--gif']);
+const BOOL_OPTIONS = new Set(["--validate", "--record", "--gif"]);
 
 const dedupeLastWins = (args: string[]): string[] => {
   const reversed: string[] = [];
@@ -213,12 +240,12 @@ const dedupeLastWins = (args: string[]): string[] => {
 
   for (let i = args.length - 1; i >= 0; i -= 1) {
     const token = args[i];
-    if (!token.startsWith('--')) {
+    if (!token.startsWith("--")) {
       reversed.push(token);
       continue;
     }
 
-    const equals = token.indexOf('=');
+    const equals = token.indexOf("=");
     const key = equals === -1 ? token : token.slice(0, equals);
     const expectsValue = equals === -1 && VALUE_OPTIONS.has(key);
     const isBoolean = equals === -1 && BOOL_OPTIONS.has(key);
@@ -244,29 +271,31 @@ const dedupeLastWins = (args: string[]): string[] => {
 
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
-  if (arg === '--release') {
+  if (arg === "--release") {
     useRelease = true;
     continue;
   }
-  if (arg === '--debug') {
+  if (arg === "--debug") {
     useRelease = false;
     continue;
   }
-  if (arg === '--gif' || arg.startsWith('--gif=')) {
-    const value = arg === '--gif' ? 'true' : arg.slice('--gif='.length);
+  if (arg === "--gif" || arg.startsWith("--gif=")) {
+    const value = arg === "--gif" ? "true" : arg.slice("--gif=".length);
     doSaveGif = parseBoolFlag(value);
     continue;
   }
 
-  if (arg === '--preset') {
-    const value = args[i + 1] ?? '';
-    if (value === '') {
-      console.error('--preset requires one value: fast|balanced|accurate');
+  if (arg === "--preset") {
+    const value = args[i + 1] ?? "";
+    if (value === "") {
+      console.error("--preset requires one value: fast|balanced|accurate");
       process.exit(1);
     }
     const preset = parsePreset(value);
     if (!preset) {
-      console.error(`unknown preset: ${value}. expected fast|balanced|accurate`);
+      console.error(
+        `unknown preset: ${value}. expected fast|balanced|accurate`,
+      );
       process.exit(1);
     }
     presetArgs.length = 0;
@@ -275,11 +304,13 @@ for (let i = 0; i < args.length; i += 1) {
     continue;
   }
 
-  if (arg.startsWith('--preset=')) {
-    const value = arg.slice('--preset='.length);
+  if (arg.startsWith("--preset=")) {
+    const value = arg.slice("--preset=".length);
     const preset = parsePreset(value);
     if (!preset) {
-      console.error(`unknown preset: ${value}. expected fast|balanced|accurate`);
+      console.error(
+        `unknown preset: ${value}. expected fast|balanced|accurate`,
+      );
       process.exit(1);
     }
     presetArgs.length = 0;
@@ -292,89 +323,109 @@ for (let i = 0; i < args.length; i += 1) {
 
 const finalSimArgs = dedupeLastWins([...presetArgs, ...simArgs]);
 const hasExplicitRecordFlag = finalSimArgs.some(
-  (arg) => arg === '--record' || arg.startsWith('--record='),
+  (arg) => arg === "--record" || arg.startsWith("--record="),
 );
 
 if (!hasExplicitRecordFlag) {
-  finalSimArgs.push('--record', '--frames-dir', 'frames', '--width', '1920', '--height', '1080', '--fps', '60', '--every-steps', '1');
+  finalSimArgs.push(
+    "--record",
+    "--frames-dir",
+    "frames",
+    "--width",
+    "1920",
+    "--height",
+    "1080",
+    "--fps",
+    "60",
+    "--every-steps",
+    "1",
+  );
 }
 
 const doSave = true;
 
-const cargoArgs = ['run'];
+const cargoArgs = ["run"];
 if (useRelease) {
-  cargoArgs.push('--release');
+  cargoArgs.push("--release");
 }
-cargoArgs.push('--', ...finalSimArgs);
+cargoArgs.push("--", ...finalSimArgs);
 
-const cargoCommand = process.env.CARGO_BIN || 'cargo';
+const cargoCommand = process.env.CARGO_BIN || "cargo";
 
 const result = spawnSync(cargoCommand, cargoArgs, {
-  encoding: 'utf8',
+  encoding: "utf8",
   maxBuffer: 32 * 1024 * 1024,
-  stdio: ['ignore', 'pipe', 'pipe'],
+  stdio: ["ignore", "pipe", "pipe"],
 });
 if (result.error) {
   console.error(`failed to run cargo: ${result.error.message}`);
   process.exit(1);
 }
 
-if (typeof result.stdout === 'string' && result.stdout.length > 0) {
+if (typeof result.stdout === "string" && result.stdout.length > 0) {
   process.stdout.write(result.stdout);
   const summaryLine = result.stdout
-    .split('\n')
-    .find((line) => line.startsWith('mode='));
+    .split("\n")
+    .find((line) => line.startsWith("mode="));
   if (summaryLine) {
     try {
       console.log(formatPerfSummary(summaryLine));
     } catch (error) {
-      console.error(`unable to render perf summary: ${(error as Error).message}`);
+      console.error(
+        `unable to render perf summary: ${(error as Error).message}`,
+      );
     }
   }
 }
 
-if (typeof result.stderr === 'string' && result.stderr.length > 0) {
+if (typeof result.stderr === "string" && result.stderr.length > 0) {
   process.stderr.write(result.stderr);
 }
 
 if (doSave) {
-  const renderMeta = result.stdout ? extractRenderMetadata(result.stdout as string) : null;
+  const renderMeta = result.stdout
+    ? extractRenderMetadata(result.stdout as string)
+    : null;
   if (!renderMeta) {
-    console.error('recording output metadata missing; cannot auto-render mp4');
+    console.error("recording output metadata missing; cannot auto-render mp4");
     process.exit(1);
   }
 
   const ffmpegArgs = [
-    '-y',
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-framerate',
+    "-y",
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-framerate",
     renderMeta.fps,
-    '-i',
+    "-i",
     renderMeta.input,
-    '-s',
+    "-s",
     renderMeta.resolution,
-    '-c:v',
-    'libx264',
-    '-pix_fmt',
-    'yuv420p',
+    "-c:v",
+    "libx264",
+    "-pix_fmt",
+    "yuv420p",
     renderMeta.output,
   ];
 
   const renderStartMs = Date.now();
-  const ffmpegResult = spawnSync('ffmpeg', ffmpegArgs, {
-    encoding: 'utf8',
+  const ffmpegResult = spawnSync("ffmpeg", ffmpegArgs, {
+    encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
-    stdio: 'inherit',
+    stdio: "inherit",
   });
 
   const cleanupFrameDirs = (inputPath: string) => {
     const primaryDir = dirname(inputPath);
-    const candidates = new Set<string>([primaryDir, 'frames', 'frames_preview']);
-    const normalizedPrimary = primaryDir ? resolve(primaryDir) : '';
+    const candidates = new Set<string>([
+      primaryDir,
+      "frames",
+      "frames_preview",
+    ]);
+    const normalizedPrimary = primaryDir ? resolve(primaryDir) : "";
     for (const candidate of candidates) {
-      if (!candidate || candidate === '.') {
+      if (!candidate || candidate === ".") {
         continue;
       }
       const normalizedCandidate = resolve(candidate);
@@ -388,7 +439,9 @@ if (doSave) {
         rmSync(candidate, { recursive: true, force: true });
         console.log(`frames cleaned : ${candidate}`);
       } catch (cleanupError) {
-        console.error(`unable to clean frames_dir ${candidate}: ${(cleanupError as Error).message}`);
+        console.error(
+          `unable to clean frames_dir ${candidate}: ${(cleanupError as Error).message}`,
+        );
       }
     }
   };
@@ -400,7 +453,9 @@ if (doSave) {
   }
 
   if ((ffmpegResult.status ?? 1) !== 0) {
-    console.error(`ffmpeg exited with code ${(ffmpegResult.status ?? 1)} while saving ${renderMeta.output}`);
+    console.error(
+      `ffmpeg exited with code ${ffmpegResult.status ?? 1} while saving ${renderMeta.output}`,
+    );
     cleanupFrameDirs(renderMeta.input);
     process.exit(ffmpegResult.status ?? 1);
   }
@@ -417,64 +472,72 @@ if (doSave) {
     const palettePath = `${renderMeta.output}.palette.png`;
 
     const paletteArgs = [
-      '-y',
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-i',
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-i",
       renderMeta.output,
-      '-vf',
+      "-vf",
       `fps=${gifFps},scale=640:-1:flags=lanczos,palettegen`,
       palettePath,
     ];
 
-    const paletteResult = spawnSync('ffmpeg', paletteArgs, {
-      encoding: 'utf8',
+    const paletteResult = spawnSync("ffmpeg", paletteArgs, {
+      encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
-      stdio: 'inherit',
+      stdio: "inherit",
     });
     if (paletteResult.error) {
-      console.error(`failed to run ffmpeg palette pass: ${paletteResult.error.message}`);
+      console.error(
+        `failed to run ffmpeg palette pass: ${paletteResult.error.message}`,
+      );
       cleanupFrameDirs(renderMeta.input);
       process.exit(1);
     }
 
     if ((paletteResult.status ?? 1) !== 0) {
-      console.error(`ffmpeg palette pass exited with code ${(paletteResult.status ?? 1)} while saving ${palettePath}`);
+      console.error(
+        `ffmpeg palette pass exited with code ${paletteResult.status ?? 1} while saving ${palettePath}`,
+      );
       cleanupFrameDirs(renderMeta.input);
       process.exit(paletteResult.status ?? 1);
     }
 
     const gifStartMs = Date.now();
     const gifArgs = [
-      '-y',
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-i',
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-i",
       renderMeta.output,
-      '-i',
+      "-i",
       palettePath,
-      '-filter_complex',
+      "-filter_complex",
       `[0:v]fps=${gifFps},scale=640:-1:flags=lanczos[x];[x][1:v]paletteuse`,
-      '-loop',
-      '0',
+      "-loop",
+      "0",
       gifOutput,
     ];
 
-    const gifResult = spawnSync('ffmpeg', gifArgs, {
-      encoding: 'utf8',
+    const gifResult = spawnSync("ffmpeg", gifArgs, {
+      encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
-      stdio: 'inherit',
+      stdio: "inherit",
     });
     if (gifResult.error) {
-      console.error(`failed to run ffmpeg gif pass: ${gifResult.error.message}`);
+      console.error(
+        `failed to run ffmpeg gif pass: ${gifResult.error.message}`,
+      );
       cleanupFrameDirs(renderMeta.input);
       process.exit(1);
     }
 
     if ((gifResult.status ?? 1) !== 0) {
-      console.error(`ffmpeg gif pass exited with code ${(gifResult.status ?? 1)} while saving ${gifOutput}`);
+      console.error(
+        `ffmpeg gif pass exited with code ${gifResult.status ?? 1} while saving ${gifOutput}`,
+      );
       cleanupFrameDirs(renderMeta.input);
       process.exit(gifResult.status ?? 1);
     }
@@ -488,7 +551,9 @@ if (doSave) {
     try {
       rmSync(palettePath, { force: true });
     } catch (cleanupError) {
-      console.error(`unable to remove palette ${palettePath}: ${(cleanupError as Error).message}`);
+      console.error(
+        `unable to remove palette ${palettePath}: ${(cleanupError as Error).message}`,
+      );
     }
   }
 
